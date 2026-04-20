@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>胃小安 —— 国内首个'中医药食疗 + 微生态调节'食药同源养胃创新单品</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .checkin-cell { width: 12px; height: 12px; border-radius: 3px; transition: all 0.2s; }
+    .card-shadow { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .fade-in { animation: fadeIn 0.3s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    .pulse-animation { animation: pulse 2s infinite; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .slide-up { animation: slideUp 0.3s ease-out; }
+    .option-btn { transition: all 0.2s; }
+    .option-btn:active { transform: scale(0.97); }
+    .option-btn.selected { background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4); }
+    input, select, textarea { font-size: 16px !important; }
+    .btn-disabled { opacity: 0.6; pointer-events: none; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased">
+<div id="app"></div>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, createContext, useContext } = React;
+
+const STORAGE_KEYS = {
+  ARTICLES: 'stomach_articles',
+  CHECKINS: 'stomach_checkins',
+  SURVEY: 'stomach_survey',
+  CONFIG: 'stomach_config',
+  THEME: 'stomach_theme',
+  USERS: 'stomach_users',
+  CURRENT_USER: 'stomach_current_user',
+  USER_PROFILES: 'stomach_user_profiles',
+  USER_PREFERENCES: 'stomach_user_preferences'
+};
+
+const DEFAULT_PREFERENCES = {
+  dietaryPreferences: ['素食', '无麸质', '低糖', '低盐', '高蛋白'],
+  healthGoals: ['改善消化', '缓解胃酸', '保护胃黏膜', '增强免疫力', '体重管理'],
+  activityLevel: ['低', '中', '高'],
+  mealFrequency: ['三餐规律', '少量多餐', '不规律'],
+  preferredRecipes: [],
+  dietaryRestrictions: [],
+  reminderPreferences: {
+    breakfast: true,
+    lunch: true,
+    dinner: true,
+    medication: false,
+    exercise: false
+  },
+  notificationTime: '09:00',
+  language: 'zh-CN',
+  displayMode: 'card'
+};
+
+const DEFAULT_PROFILE_TEMPLATE = {
+  stomachType: null,
+  severity: null,
+  dietaryRestrictions: [],
+  preferredRecipes: [],
+  healthGoals: [],
+  activityLevel: 'medium',
+  lastUpdated: null
+};
+
+const defaultArticles = [
+  { id: '1', title: '喝粥真的养胃吗？', category: '误区辟谣', content: '对于胃酸分泌过多者，流质粥类反而可能加重反流，建议搭配固态食物。', likes: 24, createdAt: '2025-03-01', externalUrl: '', pdfUrl: '' },
+  { id: '2', title: '春季养胃黄金食谱', category: '养胃食谱', content: '推荐食材：山药、南瓜、小米、猴头菇，可制作养胃粥或蒸糕。', likes: 56, createdAt: '2025-03-10', externalUrl: '', pdfUrl: '' },
+  { id: '3', title: '反酸烧心时的紧急缓解法', category: '饮食提醒', content: '避免立即躺下，可尝试咀嚼无糖口香糖促进唾液分泌，中和胃酸。', likes: 18, createdAt: '2025-04-02', externalUrl: '', pdfUrl: '' },
+  { id: '4', title: '胃病患者情绪管理指南', category: '情绪调理', content: '焦虑会加重胃部不适，每天冥想10分钟有助于改善胃动力。', likes: 32, createdAt: '2025-04-10', externalUrl: '', pdfUrl: '' }
+];
+
+const initStorage = () => {
+  if (!localStorage.getItem(STORAGE_KEYS.ARTICLES)) localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(defaultArticles));
+  if (!localStorage.getItem(STORAGE_KEYS.CHECKINS)) localStorage.setItem(STORAGE_KEYS.CHECKINS, JSON.stringify([]));
+  if (!localStorage.getItem(STORAGE_KEYS.CONFIG)) localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify({ siteTitle: '胃小安 —— 国内首个\'中医药食疗 + 微生态调节\'食药同源养胃创新单品' }));
+  if (!localStorage.getItem(STORAGE_KEYS.THEME)) localStorage.setItem(STORAGE_KEYS.THEME, 'light');
+  if (!localStorage.getItem(STORAGE_KEYS.USERS)) localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([{ id: '1', username: 'admin', password: 'admin123', role: 'admin', createdAt: '2025-01-01' }]));
+  if (!localStorage.getItem(STORAGE_KEYS.CURRENT_USER)) localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(null));
+  if (!localStorage.getItem(STORAGE_KEYS.USER_PROFILES)) localStorage.setItem(STORAGE_KEYS.USER_PROFILES, JSON.stringify({}));
+  if (!localStorage.getItem(STORAGE_KEYS.USER_PREFERENCES)) localStorage.setItem(STORAGE_KEYS.USER_PREFERENCES, JSON.stringify({}));
+};
+initStorage();
+
+const App = () => {
+  const [theme, setTheme] = useState(localStorage.getItem(STORAGE_KEYS.THEME) || 'light');
+  const [currentUser, setCurrentUser] = useState(() => JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null'));
+  const [currentPage, setCurrentPage] = useState('login');
+  const [selectedArticleId, setSelectedArticleId] = useState(null);
+  const [selectedMonth, setSelectedMonth] = useState('');
+  const [showToast, setShowToast] = useState(null);
+
+  useEffect(() => { document.body.className = theme === 'dark' ? 'bg-gray-900 text-gray-100' : 'bg-gray-50 text-gray-800'; }, [theme]);
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER));
+    if (user) { setCurrentUser(user); setCurrentPage('home'); } else { setCurrentPage('login'); }
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+    localStorage.setItem(STORAGE_KEYS.THEME, newTheme);
+    showMsg('success', newTheme === 'dark' ? '🌙 已切换到深色模式' : '☀️ 已切换到浅色模式');
+  };
+
+  const handleLogin = (user) => {
+    setCurrentUser(user);
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+    setCurrentPage('home');
+    showMsg('success', `欢迎回来，${user.username}！`);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(null));
+    setCurrentPage('login');
+    showMsg('success', '已安全退出');
+  };
+
+  const navigate = (page, params = {}) => {
+    if (page === 'article') setSelectedArticleId(params.id);
+    if (page === 'monthly') setSelectedMonth(params.month);
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const showMsg = (type, message) => {
+    setShowToast({ type, message });
+    setTimeout(() => setShowToast(null), 2500);
+  };
+
+  return (
+    <div className={`min-h-screen flex flex-col ${theme === 'dark' ? 'bg-gray-900' : 'bg-gray-50'}`}>
+      {currentPage !== 'login' && currentPage !== 'register' && (
+        <Header currentUser={currentUser} theme={theme} toggleTheme={toggleTheme} onLogout={handleLogout} navigate={navigate} />
+      )}
+      <main className="flex-1 max-w-4xl mx-auto px-4 py-4 w-full pb-20">
+        {currentPage === 'login' && <LoginPage onLogin={handleLogin} theme={theme} showMsg={showMsg} onSwitch={() => setCurrentPage('register')} />}
+        {currentPage === 'register' && <RegisterPage onRegister={handleLogin} theme={theme} showMsg={showMsg} onSwitch={() => setCurrentPage('login')} />}
+        {currentUser && currentPage === 'home' && <UserHome navigate={navigate} theme={theme} showMsg={showMsg} currentUser={currentUser} />}
+        {currentUser && currentPage === 'article' && <ArticleDetail id={selectedArticleId} navigate={navigate} theme={theme} showMsg={showMsg} />}
+        {currentUser && currentPage === 'survey' && <SurveyPage theme={theme} showMsg={showMsg} currentUser={currentUser} navigate={navigate} />}
+        {currentUser && currentPage === 'monthly' && <MonthlyArchive month={selectedMonth} theme={theme} navigate={navigate} />}
+        {currentUser && currentPage === 'personalize' && <PersonalizationPage navigate={navigate} theme={theme} showMsg={showMsg} currentUser={currentUser} />}
+        {currentUser && currentUser.role === 'admin' && currentPage === 'admin' && <AdminPanel theme={theme} showMsg={showMsg} navigate={navigate} />}
+        {currentUser && currentUser.role === 'admin' && currentPage === 'userAdmin' && <UserAdmin theme={theme} showMsg={showMsg} navigate={navigate} />}
+      </main>
+      {currentUser && currentPage !== 'login' && currentPage !== 'register' && <BottomNav currentPage={currentPage} setCurrentPage={setCurrentPage} theme={theme} currentUser={currentUser} />}
+      {showToast && <Toast msg={showToast} theme={theme} />}
+      {currentUser && currentPage !== 'login' && currentPage !== 'register' && <Footer theme={theme} />}
+    </div>
+  );
+};
+
+const Toast = ({ msg, theme }) => (
+  <div className={`fixed top-20 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-full shadow-lg slide-up flex items-center space-x-2 ${msg.type === 'success' ? 'bg-gradient-to-r from-green-500 to-emerald-500' : msg.type === 'error' ? 'bg-gradient-to-r from-red-500 to-rose-500' : 'bg-gradient-to-r from-blue-500 to-indigo-500'} text-white font-medium text-sm`}>
+    <span>{msg.message}</span>
+  </div>
+);
+
+const Header = ({ currentUser, theme, toggleTheme, onLogout, navigate }) => (
+  <header className={`sticky top-0 z-20 backdrop-blur-lg ${theme === 'dark' ? 'bg-gray-800/90 border-b border-gray-700' : 'bg-white/90 border-b border-gray-100'}`}>
+    <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div className="flex items-center space-x-3">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md">
+          <i className="fas fa-leaf text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 className={`text-lg font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>胃小安</h1>
+          <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-400'}`}>国内首个食药同源养胃创新单品</p>
+        </div>
+      </div>
+      <div className="flex items-center space-x-2">
+        <button onClick={toggleTheme} className={`w-10 h-10 rounded-full flex items-center justify-center ${theme === 'dark' ? 'bg-gray-700 text-yellow-400' : 'bg-gray-100 text-gray-600'}`}>
+          <i className={theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'}></i>
+        </button>
+        {currentUser.role === 'admin' && (
+          <button onClick={() => navigate('userAdmin')} className={`px-3 py-2 rounded-lg text-sm ${theme === 'dark' ? 'bg-purple-900 text-purple-300' : 'bg-purple-100 text-purple-600'}`}>
+            <i className="fas fa-users mr-1"></i>用户
+          </button>
+        )}
+        <span className={`px-2 py-1 rounded-full text-sm ${theme === 'dark' ? 'text-gray-300' : 'text-gray-500'}`}>
+          <i className="fas fa-user-circle mr-1"></i>{currentUser.username}
+        </span>
+        <button onClick={onLogout} className={`px-3 py-2 rounded-lg text-sm ${theme === 'dark' ? 'bg-red-900 text-red-400' : 'bg-red-50 text-red-500'}`}>
+          <i className="fas fa-sign-out-alt mr-1"></i>退出
+        </button>
+      </div>
+    </div>
+  </header>
+);
+
+const BottomNav = ({ currentPage, setCurrentPage, theme, currentUser }) => {
+  const navs = [
+    { id: 'home', icon: 'fa-home', label: '首页' },
+    { id: 'personalize', icon: 'fa-user-cog', label: '个性化' },
+    { id: 'survey', icon: 'fa-clipboard-list', label: '评估' },
+    { id: 'knowledge', icon: 'fa-book-open', label: '知识' },
+    { id: 'admin', icon: 'fa-cog', label: '管理', adminOnly: true }
+  ];
+  const filtered = currentUser.role === 'admin' ? navs : navs.filter(n => !n.adminOnly);
+  return (
+    <nav className={`fixed bottom-0 left-0 right-0 z-20 backdrop-blur-lg ${theme === 'dark' ? 'bg-gray-800/90 border-t border-gray-700' : 'bg-white/90 border-t border-gray-100'}`}>
+      <div className="max-w-4xl mx-auto flex justify-around py-2">
+        {filtered.map(nav => (
+          <button key={nav.id} onClick={() => nav.id === 'knowledge' ? setCurrentPage('home') : setCurrentPage(nav.id)}
+            className={`flex flex-col items-center py-1 px-4 rounded-xl ${currentPage === nav.id ? theme === 'dark' ? 'text-green-400' : 'text-green-500' : theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>
+            <i className={`fas ${nav.icon} text-xl mb-1`}></i>
+            <span className="text-xs font-medium">{nav.label}</span>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+};
+
+const LoginPage = ({ onLogin, theme, showMsg, onSwitch }) => {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!username || !password) { showMsg('error', '请输入用户名和密码'); return; }
+    setLoading(true);
+    setTimeout(() => {
+      const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS));
+      const user = users.find(u => u.username === username && u.password === password);
+      if (user) onLogin(user);
+      else showMsg('error', '用户名或密码错误');
+      setLoading(false);
+    }, 500);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className={`w-full max-w-sm p-6 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow fade-in`}>
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-lg mx-auto mb-3">
+            <i className="fas fa-leaf text-white text-2xl"></i>
+          </div>
+          <h2 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : ''}`}>胃小安</h2>
+          <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>国内首个食药同源养胃创新单品</p>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className={`block text-sm mb-1 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>用户名</label>
+            <input type="text" value={username} onChange={e => setUsername(e.target.value)} className={`w-full p-3 rounded-xl border ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="请输入用户名" />
+          </div>
+          <div>
+            <label className={`block text-sm mb-1 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>密码</label>
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} className={`w-full p-3 rounded-xl border ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="请输入密码" />
+          </div>
+          <button type="submit" disabled={loading} className={`w-full py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500 shadow ${loading ? 'btn-disabled' : ''}`}>
+            {loading ? '<i class="fas fa-spinner fa-spin mr-2"></i>登录中...' : '登录'}
+          </button>
+        </form>
+        <div className={`mt-4 text-center text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+          还没有账号？<button onClick={onSwitch} className="text-blue-500 hover:underline">立即注册</button>
+        </div>
+        <div className={`mt-4 p-3 rounded-xl text-xs ${theme === 'dark' ? 'bg-gray-700 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>
+          <p className="font-medium mb-1">测试账号：</p>
+          <p>管理员：admin / admin123</p>
+          <p>用户：注册新账号</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const RegisterPage = ({ onRegister, theme, showMsg, onSwitch }) => {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!username || !password) { showMsg('error', '请输入用户名和密码'); return; }
+    if (username.length < 3) { showMsg('error', '用户名至少3个字符'); return; }
+    if (password.length < 6) { showMsg('error', '密码至少6个字符'); return; }
+    if (password !== confirmPwd) { showMsg('error', '两次密码输入不一致'); return; }
+    setLoading(true);
+    setTimeout(() => {
+      const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS));
+      if (users.find(u => u.username === username)) { showMsg('error', '用户名已存在'); setLoading(false); return; }
+      const newUser = { id: Date.now().toString(), username, password, role: 'user', createdAt: new Date().toISOString().slice(0, 10) };
+      users.push(newUser);
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      showMsg('success', '注册成功，欢迎加入！');
+      onRegister(newUser);
+    }, 500);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className={`w-full max-w-sm p-6 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow fade-in`}>
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-lg mx-auto mb-3">
+            <i className="fas fa-user-plus text-white text-2xl"></i>
+          </div>
+          <h2 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : ''}`}>创建账号</h2>
+          <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>开启您的养胃之旅</p>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className={`block text-sm mb-1 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>用户名</label>
+            <input type="text" value={username} onChange={e => setUsername(e.target.value)} className={`w-full p-3 rounded-xl border ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="请输入用户名（至少3个字符）" />
+          </div>
+          <div>
+            <label className={`block text-sm mb-1 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>密码</label>
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} className={`w-full p-3 rounded-xl border ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="请输入密码（至少6个字符）" />
+          </div>
+          <div>
+            <label className={`block text-sm mb-1 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>确认密码</label>
+            <input type="password" value={confirmPwd} onChange={e => setConfirmPwd(e.target.value)} className={`w-full p-3 rounded-xl border ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="请再次输入密码" />
+          </div>
+          <button type="submit" disabled={loading} className={`w-full py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500 shadow ${loading ? 'btn-disabled' : ''}`}>
+            {loading ? '<i class="fas fa-spinner fa-spin mr-2"></i>注册中...' : '注册'}
+          </button>
+        </form>
+        <div className={`mt-4 text-center text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+          已有账号？<button onClick={onSwitch} className="text-blue-500 hover:underline">返回登录</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const UserAdmin = ({ theme, showMsg, navigate }) => {
+  const [users, setUsers] = useState([]);
+  useEffect(() => { setUsers(JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS))); }, []);
+
+  const handleDelete = (user) => {
+    if (user.role === 'admin') { showMsg('error', '不能删除管理员账号'); return; }
+    if (!confirm(`确定删除用户 "${user.username}" 吗？`)) return;
+    const usersData = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)).filter(u => u.id !== user.id);
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
+    setUsers(usersData);
+    showMsg('success', '用户已删除');
+  };
+
+  const handleResetPwd = (user) => {
+    const newPwd = prompt(`为用户 "${user.username}" 设置新密码：`);
+    if (!newPwd || newPwd.length < 6) { showMsg('error', '密码至少6个字符'); return; }
+    const usersData = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS));
+    const idx = usersData.findIndex(u => u.id === user.id);
+    usersData[idx].password = newPwd;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
+    setUsers([...usersData]);
+    showMsg('success', '密码已重置');
+  };
+
+  return (
+    <div className="space-y-4 fade-in">
+      <div className="flex items-center justify-between">
+        <button onClick={() => navigate('admin')} className="text-blue-500"><i className="fas fa-arrow-left mr-2"></i>返回</button>
+        <h2 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : ''}`}>用户管理</h2>
+        <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>共 {users.length} 人</span>
+      </div>
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+        <div className="space-y-3">
+          {users.map(user => (
+            <div key={user.id} className={`flex items-center justify-between p-4 rounded-xl ${theme === 'dark' ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+              <div className="flex items-center space-x-3">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${user.role === 'admin' ? 'bg-purple-500 text-white' : 'bg-green-500 text-white'}`}>
+                  <i className={`fas ${user.role === 'admin' ? 'fa-crown' : 'fa-user'}`}></i>
+                </div>
+                <div>
+                  <p className={`font-medium ${theme === 'dark' ? 'text-white' : ''}`}>{user.username}</p>
+                  <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>{user.role === 'admin' ? '管理员' : '普通用户'} · 注册于 {user.createdAt}</p>
+                </div>
+              </div>
+              <div className="flex space-x-2">
+                <button onClick={() => handleResetPwd(user)} className={`px-3 py-1.5 rounded-lg text-xs ${theme === 'dark' ? 'bg-blue-900 text-blue-300' : 'bg-blue-100 text-blue-600'}`}>
+                  <i className="fas fa-key mr-1"></i>改密
+                </button>
+                {user.role !== 'admin' && (
+                  <button onClick={() => handleDelete(user)} className={`px-3 py-1.5 rounded-lg text-xs ${theme === 'dark' ? 'bg-red-900 text-red-300' : 'bg-red-100 text-red-600'}`}>
+                    <i className="fas fa-trash mr-1"></i>删除
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const UserHome = ({ navigate, theme, showMsg, currentUser }) => {
+  const [articles, setArticles] = useState([]);
+  const [checkins, setCheckins] = useState([]);
+  const [survey, setSurvey] = useState(null);
+  const [filterCategory, setFilterCategory] = useState('全部');
+  const [stats, setStats] = useState({ streak: 0, total: 0, percent: 0 });
+
+  useEffect(() => {
+    const arts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES)) || [];
+    setArticles(arts);
+    const checks = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHECKINS)) || [];
+    const userChecks = checks.filter(c => c.userId === currentUser.id);
+    setCheckins(userChecks);
+    const surv = localStorage.getItem(STORAGE_KEYS.SURVEY);
+    setSurvey(surv && surv !== 'null' ? JSON.parse(surv) : null);
+    calcStats(userChecks);
+  }, []);
+
+  const calcStats = (checks) => {
+    let streak = 0, current = new Date();
+    for (let i = 0; i < 365; i++) {
+      const d = new Date(current); d.setDate(d.getDate() - i);
+      const ds = d.toISOString().slice(0, 10);
+      if (checks.find(c => c.date === ds && c.completed)) streak++; else break;
+    }
+    const total = checks.filter(c => c.completed).length;
+    setStats({ streak, total, percent: Math.min(100, streak * 12) });
+  };
+
+  const handleCheckin = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    let checks = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHECKINS)) || [];
+    const userChecks = checks.filter(c => c.userId === currentUser.id);
+    if (userChecks.find(c => c.date === today)) { showMsg('info', '今天已经打过卡啦～'); return; }
+    checks.push({ date: today, completed: true, userId: currentUser.id });
+    localStorage.setItem(STORAGE_KEYS.CHECKINS, JSON.stringify(checks));
+    const updatedChecks = checks.filter(c => c.userId === currentUser.id);
+    setCheckins(updatedChecks);
+    calcStats(updatedChecks);
+    showMsg('success', '🎉 打卡成功！');
+  };
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 9) return '☀️ 早餐记得喝温水，唤醒肠胃';
+    if (hour < 12) return '🌤️ 午餐细嚼慢咽，七分饱就好';
+    if (hour < 18) return '🌿 下午加餐可选苏打饼干';
+    return '🌙 晚餐清淡，睡前3小时不进食';
+  };
+
+  const categories = ['全部', '养胃食谱', '误区辟谣', '情绪调理', '饮食提醒'];
+  const filtered = filterCategory === '全部' ? articles : articles.filter(a => a.category === filterCategory);
+  const today = new Date().toISOString().slice(0, 10);
+  const todayChecked = checkins.find(c => c.date === today)?.completed || false;
+
+  return (
+    <div className="space-y-4 fade-in">
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gradient-to-r from-green-900 to-emerald-900' : 'bg-gradient-to-r from-green-50 to-emerald-50'}`}>
+        <p className="text-sm text-gray-500">亲爱的</p>
+        <p className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>{currentUser.username}，您好！</p>
+        <p className="text-sm text-gray-500 mt-1">坚持养胃，健康生活</p>
+      </div>
+
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800 card-shadow' : 'bg-white card-shadow'}`}>
+        <div className="flex justify-between items-center text-xs">
+          {['评估', '定制', '执行', '监测', '迭代'].map((step, i) => (
+            <React.Fragment key={i}>
+              <div className="flex flex-col items-center">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm ${i === 2 ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white shadow-lg pulse-animation' : theme === 'dark' ? 'bg-gray-700 text-gray-400' : 'bg-green-50 text-green-600'}`}>{i + 1}</div>
+                <span className={`mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>{step}</span>
+              </div>
+              {i < 4 && <div className={`flex-1 h-0.5 mx-1 ${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'}`}></div>}
+            </React.Fragment>
+          ))}
+        </div>
+        <p className={`text-center text-xs mt-3 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-400'}`}>当前：执行方案阶段</p>
+      </div>
+
+      <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-4 rounded-2xl border border-green-100">
+        <p className="text-green-800 font-medium">{getGreeting()}</p>
+      </div>
+
+      <button onClick={() => navigate('personalize')} className={`w-full p-4 rounded-2xl flex items-center justify-between ${theme === 'dark' ? 'bg-gradient-to-r from-purple-900 to-indigo-900' : 'bg-gradient-to-r from-purple-50 to-indigo-50'} border ${theme === 'dark' ? 'border-purple-700' : 'border-purple-100'}`}>
+        <div className="flex items-center space-x-3">
+          <div className={`w-12 h-12 rounded-full flex items-center justify-center ${theme === 'dark' ? 'bg-purple-800' : 'bg-purple-100'}`}>
+            <i className={`fas fa-magic text-xl ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}></i>
+          </div>
+          <div className="text-left">
+            <p className={`font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>个性化定制中心</p>
+            <p className={`text-xs ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>设置您的专属养胃方案</p>
+          </div>
+        </div>
+        <i className={`fas fa-chevron-right ${theme === 'dark' ? 'text-purple-400' : 'text-purple-500'}`}></i>
+      </button>
+
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gradient-to-r from-amber-900 to-orange-900' : 'bg-gradient-to-r from-amber-50 to-orange-50'} border border-amber-100`}>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className={`font-semibold flex items-center ${theme === 'dark' ? 'text-amber-300' : 'text-amber-700'}`}>
+            <i className="fas fa-utensils mr-2"></i>药食同源食谱推荐
+          </h3>
+          <span className={`text-xs px-2 py-1 rounded-full ${theme === 'dark' ? 'bg-amber-800 text-amber-300' : 'bg-amber-100 text-amber-600'}`}>个性化推荐</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {(() => {
+            const recipes = [
+              { id: 1, name: '猴头菇山药粥', desc: '健脾养胃，修复胃黏膜', ingredients: '猴头菇30g、山药50g、小米100g', icon: '🍲', suitable: '胃痛、胃酸过少' },
+              { id: 2, name: '姜枣暖胃茶', desc: '温中散寒，缓解胃寒', ingredients: '生姜3片、红枣5颗、陈皮5g', icon: '🍵', suitable: '胃寒、容易腹泻' },
+              { id: 3, name: '南瓜小米羹', desc: '保护胃黏膜，促进消化', ingredients: '南瓜200g、小米50g、枸杞10g', icon: '🥣', suitable: '消化不良、腹胀' },
+              { id: 4, name: '甘草蜂蜜水', desc: '消炎止痛，修复溃疡', ingredients: '甘草片3g、蜂蜜2勺、温水200ml', icon: '🍯', suitable: '胃溃疡、反酸烧心' }
+            ];
+            const randomRecipes = recipes.sort(() => Math.random() - 0.5).slice(0, 2);
+            return randomRecipes.map(recipe => (
+              <div key={recipe.id} className={`p-3 rounded-xl ${theme === 'dark' ? 'bg-gray-800/80' : 'bg-white/80'} backdrop-blur-sm cursor-pointer hover:shadow-md transition-all`} onClick={() => showMsg('success', `已为您推荐：${recipe.name}，适合${recipe.suitable}`)}>
+                <div className="flex items-start space-x-2">
+                  <span className="text-2xl">{recipe.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className={`font-medium text-sm ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>{recipe.name}</p>
+                    <p className={`text-xs mt-0.5 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>{recipe.desc}</p>
+                    <p className={`text-xs mt-1 ${theme === 'dark' ? 'text-amber-400' : 'text-amber-600'}`}><i className="fas fa-leaf mr-1"></i>{recipe.suitable}</p>
+                  </div>
+                </div>
+              </div>
+            ));
+          })()}
+        </div>
+        <button onClick={() => showMsg('info', '根据您的评估结果，我们为您精心挑选了最适合的食疗方案！')} className={`w-full mt-3 py-2 rounded-lg text-sm ${theme === 'dark' ? 'bg-amber-800/50 text-amber-300 hover:bg-amber-700/50' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'} transition-colors`}>
+          <i className="fas fa-magic mr-1"></i>查看完整食疗方案
+        </button>
+      </div>
+
+      <div className={`p-5 rounded-2xl ${theme === 'dark' ? 'bg-gray-800 card-shadow' : 'bg-white card-shadow'}`}>
+        <div className="flex justify-between items-center">
+          <div>
+            <div className="flex items-baseline">
+              <span className="text-4xl font-bold bg-gradient-to-r from-green-500 to-emerald-500 bg-clip-text text-transparent">{stats.streak}</span>
+              <span className={`ml-1 text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-400'}`}>天</span>
+            </div>
+            <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>连续打卡</p>
+            <p className={`text-xs mt-1 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>累计 {stats.total} 天</p>
+          </div>
+          <div className="relative">
+            <svg className="w-24 h-24 transform -rotate-90">
+              <circle cx="48" cy="48" r="40" fill="none" stroke={theme === 'dark' ? '#374151' : '#e5e7eb'} strokeWidth="8"/>
+              <circle cx="48" cy="48" r="40" fill="none" stroke="url(#g)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${stats.percent * 2.51} 251`}/>
+              <defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor="#10b981"/><stop offset="100%" stopColor="#059669"/></linearGradient></defs>
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-lg font-bold text-green-600">{stats.percent}%</span>
+            </div>
+          </div>
+        </div>
+        <button onClick={handleCheckin} disabled={todayChecked} className={`w-full mt-4 py-3 rounded-xl font-medium text-white shadow-lg flex items-center justify-center space-x-2 ${todayChecked ? 'bg-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-green-500 to-emerald-500'}`}>
+          <i className="fas fa-check-circle"></i>
+          <span>{todayChecked ? '今日已打卡 ✓' : '今日打卡'}</span>
+        </button>
+        <div className="mt-4 flex flex-wrap gap-1 justify-center">
+          {[...Array(30)].map((_, i) => {
+            const d = new Date(); d.setDate(d.getDate() - (29 - i));
+            const ds = d.toISOString().slice(0, 10);
+            const checked = checkins.find(c => c.date === ds)?.completed;
+            return <div key={i} className={`checkin-cell ${checked ? 'bg-green-400' : theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'}`} title={ds}></div>;
+          })}
+        </div>
+        <p className={`text-center text-xs mt-2 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>近30天打卡情况</p>
+      </div>
+
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800 card-shadow' : 'bg-white card-shadow'}`}>
+        <div className="flex justify-between items-center mb-3">
+          <h3 className={`font-semibold flex items-center ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}><i className="fas fa-book-open text-green-500 mr-2"></i>养胃知识库</h3>
+          <button onClick={() => navigate('monthly', { month: new Date().toISOString().slice(0, 7) })} className="text-sm text-blue-500"><i className="far fa-calendar-alt mr-1"></i>月度归档</button>
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-1 px-1">
+          {categories.map(cat => (
+            <button key={cat} onClick={() => setFilterCategory(cat)} className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap ${filterCategory === cat ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow' : theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>{cat}</button>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-3">
+          {filtered.slice(0, 6).map(article => (
+            <div key={article.id} className={`p-4 rounded-xl border cursor-pointer hover:shadow-md ${theme === 'dark' ? 'border-gray-700 bg-gray-700/50' : 'border-gray-100 bg-gray-50'}`} onClick={() => { if (article.externalUrl) window.open(article.externalUrl, '_blank'); else navigate('article', { id: article.id }); }}>
+              <div className="flex justify-between items-start">
+                <span className={`text-xs px-2 py-0.5 rounded-full ${theme === 'dark' ? 'bg-blue-900 text-blue-300' : 'bg-blue-50 text-blue-600'}`}>{article.category}</span>
+                <span className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>{article.createdAt}</span>
+              </div>
+              <h4 className={`font-medium mt-2 ${theme === 'dark' ? 'text-white' : ''}`}>{article.title}</h4>
+              <p className={`text-sm mt-1 line-clamp-2 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>{article.content}</p>
+              <div className={`flex items-center mt-2 text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>
+                <i className="far fa-heart mr-1"></i>{article.likes}
+                {article.pdfUrl && <span className="ml-2 text-red-400"><i className="fas fa-file-pdf"></i> PDF</span>}
+                {article.externalUrl && <span className="ml-2 text-blue-400"><i className="fas fa-external-link-alt"></i></span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800 card-shadow' : 'bg-white card-shadow'}`}>
+        <h3 className={`font-semibold mb-3 flex items-center ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}><i className="fas fa-clipboard-check text-green-500 mr-2"></i>胃部健康评估</h3>
+        {survey ? (
+          <div className={`p-3 rounded-xl ${theme === 'dark' ? 'bg-green-900/30 border border-green-800' : 'bg-green-50 border border-green-100'}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className={`text-sm ${theme === 'dark' ? 'text-green-400' : 'text-green-700'}`}>✓ 已完成评估</p>
+                <p className={`text-xs mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>结论：{survey.conclusion}</p>
+              </div>
+              <button onClick={() => navigate('survey')} className="text-sm text-blue-500">重新评估</button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => navigate('survey')} className="w-full py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500 shadow flex items-center justify-center space-x-2">
+            <i className="fas fa-plus-circle"></i><span>立即进行22项全面评估</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const SurveyPage = ({ theme, showMsg, currentUser, navigate }) => {
+  const questions = [
+    { q: '主要胃部不适症状', options: ['胃痛', '反酸烧心', '腹胀早饱', '消化不良', '恶心呕吐', '没有明显不适'] },
+    { q: '症状发作频率', options: ['每天都有', '每周几次', '偶尔', '很少发作'] },
+    { q: '不适加重的时间段', options: ['空腹时', '餐后', '夜间', '无规律'] },
+    { q: '舌苔与口腔感觉', options: ['厚腻发白', '黄腻', '薄白', '口腔溃疡', '口干口苦', '正常'] },
+    { q: '近期情绪与压力状态', options: ['长期高压焦虑', '工作紧张期', '偶尔焦虑', '心态平和积极'] },
+    { q: '排便情况', options: ['不成形/腹泻', '干结难排', '粘腻不爽', '正常规律'] },
+    { q: '日常饮食习惯', options: ['暴饮暴食', '饮食不规律', '规律清淡', '外卖为主', '节食减肥'] },
+    { q: '饮食口味偏好', options: ['喜清淡', '喜辛辣', '喜油腻', '喜甜食', '喜酸味', '口味适中'] },
+    { q: '睡眠质量', options: ['失眠多梦', '易醒早醒', '睡眠不足6小时', '睡眠充足'] },
+    { q: '日常运动情况', options: ['几乎不运动', '偶尔散步', '每周运动2-3次', '经常运动', '体力劳动为主'] },
+    { q: '体型与体质特征', options: ['偏瘦弱', '微胖', '中等体型', '腹部肥胖'] },
+    { q: '烟酒嗜好', options: ['吸烟喝酒', '仅吸烟', '仅喝酒', '无烟酒嗜好'] },
+    { q: '近期是否服用药物', options: ['抗生素', '止痛药', '降压药', '中药', '无'] },
+    { q: '工作性质与压力', options: ['脑力劳动高压', '脑力劳动一般', '体力劳动', '自由职业'] },
+    { q: '三餐是否规律', options: ['规律', '基本规律', '不规律', '经常省略早餐'] },
+    { q: '吃饭速度', options: ['狼吞虎咽', '较快', '正常速度', '细嚼慢咽'] },
+    { q: '饭后习惯', options: ['立即躺下', '坐着休息', '散步', '剧烈运动'] },
+    { q: '日常饮品偏好', options: ['白开水', '茶水', '咖啡', '奶茶饮料', '碳酸饮料'] },
+    { q: '近期体重变化', options: ['明显下降', '稍微下降', '保持不变', '稍微增加', '明显增加'] },
+    { q: '家人胃病史', options: ['有', '没有', '不确定'] },
+    { q: '症状对生活影响程度', options: ['严重影响', '有些影响', '基本不影响', '完全不影响'] },
+    { q: '之前是否进行过胃部检查', options: ['胃镜检查', '幽门螺杆菌检测', '腹部B超', '血液检查', '无'] }
+  ];
+
+  const [answers, setAnswers] = useState(Array(22).fill(''));
+  const [currentQ, setCurrentQ] = useState(0);
+  const [showResult, setShowResult] = useState(false);
+  const [result, setResult] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSelect = (index, value) => {
+    const newAnswers = [...answers];
+    newAnswers[index] = value;
+    setAnswers(newAnswers);
+  };
+
+  const calcResult = () => {
+    let mucosa = 75, digestion = 75, emotion = 75, flora = 75, lifestyle = 75, urgency = 0;
+    answers.forEach((ans, i) => {
+      if (!ans) return;
+      switch(i) {
+        case 0: if (ans === '胃痛') { mucosa -= 25; urgency += 15; } else if (ans === '反酸烧心') { mucosa -= 15; digestion -= 20; urgency += 10; } else if (ans === '腹胀早饱') { digestion -= 25; urgency += 5; } else if (ans === '消化不良') { digestion -= 20; flora -= 10; } else if (ans === '恶心呕吐') { mucosa -= 20; urgency += 20; } break;
+        case 1: if (ans === '每天都有') { urgency += 20; mucosa -= 15; digestion -= 15; } else if (ans === '每周几次') urgency += 10; break;
+        case 4: if (ans.includes('高压') || ans.includes('焦虑')) { emotion -= 30; mucosa -= 10; } else if (ans.includes('工作紧张')) emotion -= 20; break;
+        case 5: if (ans.includes('不成形')) { flora -= 25; urgency += 10; } else if (ans.includes('干结')) flora -= 20; break;
+        case 6: if (ans === '暴饮暴食') { digestion -= 25; mucosa -= 15; } else if (ans === '饮食不规律') { digestion -= 20; mucosa -= 10; } break;
+        case 11: if (ans === '吸烟喝酒') { mucosa -= 30; urgency += 10; } else if (ans.includes('吸烟')) mucosa -= 20; else if (ans.includes('酒')) mucosa -= 15; break;
+      }
+    });
+    const issues = [];
+    if (mucosa < 60) issues.push('胃黏膜屏障受损');
+    if (digestion < 60) issues.push('消化功能紊乱');
+    if (emotion < 60) issues.push('情绪应激明显');
+    if (flora < 60) issues.push('肠道菌群失衡');
+    if (lifestyle < 60) issues.push('生活习惯需改善');
+    const conclusion = issues.length ? issues.join('、') + '，需要综合调理' : '胃部健康状态良好，继续保持';
+    return { score: { mucosa, digestion, emotion, flora, lifestyle }, conclusion, urgency };
+  };
+
+  const handleSubmit = () => {
+    if (answers.some(a => !a)) { showMsg('error', '请完成所有问题'); return; }
+    setSubmitting(true);
+    setTimeout(() => {
+      const res = calcResult();
+      setResult(res);
+      setShowResult(true);
+      localStorage.setItem(STORAGE_KEYS.SURVEY, JSON.stringify({ answers: questions.map((q, i) => ({ question: q.q, value: answers[i] })), conclusion: res.conclusion, date: new Date().toISOString(), userId: currentUser.id }));
+      showMsg('success', '评估完成，已生成专属方案');
+      setSubmitting(false);
+    }, 1000);
+  };
+
+  if (showResult && result) {
+    return (
+      <div className="fade-in">
+        <button onClick={() => navigate('home')} className="text-blue-500 mb-4"><i className="fas fa-arrow-left mr-2"></i>返回首页</button>
+        <div className={`p-6 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+          <h2 className="text-xl font-bold text-center mb-2">评估结果</h2>
+          <p className={`text-center text-sm mb-4 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>根据您的22项评估指标生成</p>
+          <div className={`p-4 rounded-xl mb-4 ${result.urgency > 50 ? 'bg-red-50 border border-red-200' : 'bg-green-50 border border-green-200'}`}>
+            <p className={`font-medium ${result.urgency > 50 ? 'text-red-700' : 'text-green-700'}`}>{result.conclusion}</p>
+            {result.urgency > 50 && <p className="text-xs text-red-600 mt-2">⚠️ 建议尽快就医检查</p>}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {Object.entries(result.score).map(([key, val]) => (
+              <div key={key} className={`p-3 rounded-xl ${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>{key === 'mucosa' ? '胃黏膜' : key === 'digestion' ? '消化功能' : key === 'emotion' ? '情绪状态' : key === 'flora' ? '肠道菌群' : '生活习惯'}</p>
+                <div className="flex items-center mt-1">
+                  <div className={`flex-1 h-2 rounded-full ${theme === 'dark' ? 'bg-gray-600' : 'bg-gray-200'}`}><div className={`h-2 rounded-full ${val < 60 ? 'bg-red-500' : 'bg-green-500'}`} style={{ width: `${val}%` }}></div></div>
+                  <span className="ml-2 text-sm font-medium">{val}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => navigate('home')} className="w-full mt-6 py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500">查看专属方案</button>
+        </div>
+      </div>
+    );
+  }
+
+  const answeredCount = answers.filter(a => a).length;
+
+  return (
+    <div className="fade-in">
+      <button onClick={() => navigate('home')} className="text-blue-500 mb-4"><i className="fas fa-arrow-left mr-2"></i>返回</button>
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+        <div className="mb-4">
+          <div className="flex justify-between text-sm"><span className={theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}>问题 {currentQ + 1}/{questions.length}</span><span className="text-green-500">{Math.round(answeredCount / questions.length * 100)}%</span></div>
+          <div className={`h-2 rounded-full mt-2 ${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'}`}><div className="h-2 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all" style={{ width: `${(currentQ + 1) / questions.length * 100}%` }}></div></div>
+        </div>
+        <h3 className={`text-lg font-medium mb-4 ${theme === 'dark' ? 'text-white' : ''}`}>{questions[currentQ].q}</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {questions[currentQ].options.map(opt => (
+            <button key={opt} onClick={() => handleSelect(currentQ, opt)} className={`option-btn p-3 rounded-xl text-sm text-center ${answers[currentQ] === opt ? 'selected' : theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700'}`}>{opt}</button>
+          ))}
+        </div>
+        <div className="flex justify-between mt-6">
+          <button onClick={() => setCurrentQ(Math.max(0, currentQ - 1))} disabled={currentQ === 0} className={`px-4 py-2 rounded-lg ${currentQ === 0 ? 'opacity-30 cursor-not-allowed' : theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'}`}><i className="fas fa-chevron-left"></i></button>
+          {currentQ < questions.length - 1 ? (
+            <button onClick={() => setCurrentQ(currentQ + 1)} className="px-6 py-2 rounded-lg bg-gradient-to-r from-green-500 to-emerald-500 text-white">下一题</button>
+          ) : (
+            <button onClick={handleSubmit} disabled={submitting || answeredCount < questions.length} className={`px-6 py-2 rounded-lg ${(submitting || answeredCount < questions.length) ? 'bg-gray-300 cursor-not-allowed' : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white'}`}>
+              {submitting ? '<i class="fas fa-spinner fa-spin mr-2"></i>分析中...' : '提交评估'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ArticleDetail = ({ id, navigate, theme, showMsg }) => {
+  const [article, setArticle] = useState(null);
+  const [liked, setLiked] = useState(false);
+  useEffect(() => {
+    const arts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES)) || [];
+    setArticle(arts.find(a => a.id === id));
+  }, [id]);
+
+  if (!article) return <div className={`text-center py-20 ${theme === 'dark' ? 'text-gray-400' : ''}`}>文章不存在</div>;
+
+  const handleLike = () => {
+    if (liked) { showMsg('info', '您已经点过赞了'); return; }
+    const arts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES));
+    const idx = arts.findIndex(a => a.id === id);
+    arts[idx].likes += 1;
+    localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(arts));
+    setArticle({...article, likes: article.likes + 1});
+    setLiked(true);
+    showMsg('success', '谢谢您的点赞！');
+  };
+
+  return (
+    <div className={`p-5 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow fade-in`}>
+      <button onClick={() => navigate('home')} className="text-blue-500 mb-4"><i className="fas fa-arrow-left mr-2"></i>返回</button>
+      <span className={`text-xs px-2 py-1 rounded-full ${theme === 'dark' ? 'bg-blue-900 text-blue-300' : 'bg-blue-50 text-blue-600'}`}>{article.category}</span>
+      <h2 className={`text-2xl font-bold mt-3 ${theme === 'dark' ? 'text-white' : ''}`}>{article.title}</h2>
+      <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>{article.createdAt}</p>
+      {article.pdfUrl && <a href={article.pdfUrl} target="_blank" className="mt-3 flex items-center justify-center py-3 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 transition"><i className="fas fa-file-pdf mr-2"></i>查看PDF全文</a>}
+      <div className={`mt-6 leading-relaxed whitespace-pre-line ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>{article.content}</div>
+      <div className="mt-8 flex items-center justify-between border-t pt-4">
+        <button onClick={handleLike} className={`flex items-center space-x-2 ${liked ? 'text-gray-400 cursor-not-allowed' : 'text-red-400'}`}><i className={`${liked ? 'fas' : 'far'} fa-heart text-lg`}></i><span>{article.likes} 有用</span></button>
+        <button onClick={() => { navigator.clipboard.writeText(window.location.href); showMsg('success', '链接已复制'); }} className={`text-sm ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}><i className="fas fa-link mr-1"></i>分享</button>
+      </div>
+    </div>
+  );
+};
+
+const MonthlyArchive = ({ month, theme, navigate }) => {
+  const [articles, setArticles] = useState([]);
+  useEffect(() => {
+    const arts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES)) || [];
+    setArticles(arts.filter(a => a.createdAt.startsWith(month)));
+  }, [month]);
+  return (
+    <div className={`p-5 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow fade-in`}>
+      <button onClick={() => navigate('home')} className="text-blue-500 mb-4"><i className="fas fa-arrow-left mr-2"></i>返回</button>
+      <h2 className={`text-xl font-bold mb-4 ${theme === 'dark' ? 'text-white' : ''}`}>{month} 文章归档</h2>
+      <div className="space-y-3">
+        {articles.length ? articles.map(a => (
+          <div key={a.id} className={`p-3 rounded-xl cursor-pointer hover:shadow-md ${theme === 'dark' ? 'border border-gray-700' : 'border border-gray-100'}`} onClick={() => navigate('article', { id: a.id })}>
+            <span className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>{a.createdAt}</span>
+            <h4 className={`font-medium mt-1 ${theme === 'dark' ? 'text-white' : ''}`}>{a.title}</h4>
+            <span className={`text-xs ${theme === 'dark' ? 'text-blue-400' : 'text-blue-500'}`}>{a.category}</span>
+          </div>
+        )) : <p className={`text-center py-8 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>暂无文章</p>}
+      </div>
+    </div>
+  );
+};
+
+const AdminPanel = ({ theme, showMsg, navigate }) => {
+  const [articles, setArticles] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ title: '', category: '养胃食谱', content: '', externalUrl: '', pdfUrl: '' });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { loadArticles(); }, []);
+
+  const loadArticles = () => setArticles(JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES)) || []);
+
+  const handleSave = () => {
+    if (!form.title.trim()) { showMsg('error', '请输入文章标题'); return; }
+    if (!form.content.trim()) { showMsg('error', '请输入文章内容'); return; }
+    setSaving(true);
+    setTimeout(() => {
+      let arts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES)) || [];
+      if (editingId) { arts = arts.map(a => a.id === editingId ? { ...a, ...form } : a); showMsg('success', '文章已更新'); }
+      else { arts.push({ ...form, id: Date.now().toString(), likes: 0, createdAt: new Date().toISOString().slice(0, 10), cover: '' }); showMsg('success', '文章已发布'); }
+      localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(arts));
+      loadArticles();
+      setEditingId(null);
+      setForm({ title: '', category: '养胃食谱', content: '', externalUrl: '', pdfUrl: '' });
+      setSaving(false);
+    }, 500);
+  };
+
+  const handleDelete = (article) => {
+    if (!confirm(`确定删除文章 "${article.title}" 吗？`)) return;
+    const arts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES)).filter(a => a.id !== article.id);
+    localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(arts));
+    loadArticles();
+    showMsg('success', '文章已删除');
+  };
+
+  const handleEdit = (a) => { setEditingId(a.id); setForm({ title: a.title, category: a.category, content: a.content, externalUrl: a.externalUrl || '', pdfUrl: a.pdfUrl || '' }); showMsg('info', `正在编辑：${a.title}`); };
+  const handleCancel = () => { setEditingId(null); setForm({ title: '', category: '养胃食谱', content: '', externalUrl: '', pdfUrl: '' }); showMsg('info', '已取消编辑'); };
+
+  return (
+    <div className="space-y-4 fade-in">
+      <h2 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : ''}`}>管理后台</h2>
+
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+        <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}><i className="fas fa-newspaper text-gray-400 mr-2"></i>{editingId ? '编辑文章' : '发布新文章'}</h3>
+        <div className="space-y-3">
+          <input className={`w-full p-3 rounded-xl border text-sm ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="文章标题 *" value={form.title} onChange={e => setForm({...form, title: e.target.value})} />
+          <select className={`w-full p-3 rounded-xl border text-sm ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} value={form.category} onChange={e => setForm({...form, category: e.target.value})}>
+            <option>养胃食谱</option><option>误区辟谣</option><option>情绪调理</option><option>饮食提醒</option>
+          </select>
+          <textarea className={`w-full p-3 rounded-xl border text-sm ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} rows="3" placeholder="正文内容 *" value={form.content} onChange={e => setForm({...form, content: e.target.value})}></textarea>
+          <input className={`w-full p-3 rounded-xl border text-sm ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="外部链接（可选）" value={form.externalUrl} onChange={e => setForm({...form, externalUrl: e.target.value})} />
+          <input className={`w-full p-3 rounded-xl border text-sm ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-200'}`} placeholder="PDF链接（可选）" value={form.pdfUrl} onChange={e => setForm({...form, pdfUrl: e.target.value})} />
+          <div className="flex space-x-2">
+            <button onClick={handleSave} disabled={saving} className={`flex-1 py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500 ${saving ? 'btn-disabled' : ''}`}>
+              {saving ? '<i class="fas fa-spinner fa-spin mr-2"></i>保存中...' : editingId ? '更新文章' : '发布文章'}
+            </button>
+            {editingId && <button onClick={handleCancel} className={`px-6 py-3 rounded-xl font-medium ${theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-200 text-gray-700'}`}>取消</button>}
+          </div>
+        </div>
+      </div>
+
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+        <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}>文章列表</h3>
+        <div className="space-y-2">
+          {articles.map(a => (
+            <div key={a.id} className={`flex items-center justify-between p-3 rounded-xl ${theme === 'dark' ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => navigate('article', { id: a.id })}>
+                <p className={`font-medium truncate ${theme === 'dark' ? 'text-white' : ''}`}>{a.title}</p>
+                <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>{a.category} · {a.likes}赞</p>
+              </div>
+              <div className="flex space-x-2 ml-2">
+                <button onClick={() => handleEdit(a)} className="text-blue-500 text-sm px-2 py-1">编辑</button>
+                <button onClick={() => handleDelete(a)} className="text-red-500 text-sm px-2 py-1">删除</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const PersonalizationPage = ({ navigate, theme, showMsg, currentUser }) => {
+  const [step, setStep] = useState(1);
+  const [profile, setProfile] = useState({ ...DEFAULT_PROFILE_TEMPLATE });
+  const [preferences, setPreferences] = useState({ ...DEFAULT_PREFERENCES });
+  const [loading, setLoading] = useState(true);
+
+  const STOMACH_TYPES = [
+    { id: 'cold', label: '胃寒型', desc: '喜热饮，怕生冷，易腹泻', icon: '❄️' },
+    { id: 'hot', label: '胃热型', desc: '口臭口苦，喜冷饮，易便秘', icon: '🔥' },
+    { id: 'weak', label: '脾胃虚弱型', desc: '食欲不振，饭后腹胀，乏力', icon: '💪' },
+    { id: 'acid', label: '胃酸过多型', desc: '反酸烧心，嗳气频繁', icon: '💧' },
+    { id: 'ulcer', label: '溃疡型', desc: '规律性胃痛，空腹加重', icon: '🔴' }
+  ];
+
+  const DIETARY_RESTRICTIONS = [
+    { id: 'spicy', label: '辛辣', icon: '🌶️' },
+    { id: 'greasy', label: '油腻', icon: '🍔' },
+    { id: 'sweet', label: '甜食', icon: '🍰' },
+    { id: 'cold', label: '生冷', icon: '🧊' },
+    { id: 'alcohol', label: '酒精', icon: '🍺' },
+    { id: 'coffee', label: '咖啡', icon: '☕' }
+  ];
+
+  const HEALTH_GOALS = [
+    { id: 'digest', label: '改善消化', desc: '促进肠胃蠕动，帮助消化吸收' },
+    { id: 'acid', label: '缓解胃酸', desc: '减少反酸烧心，保护胃黏膜' },
+    { id: 'mucosa', label: '修复黏膜', desc: '促进胃黏膜修复再生' },
+    { id: 'immune', label: '增强免疫', desc: '提升整体免疫力' },
+    { id: 'weight', label: '体重管理', desc: '健康饮食，科学减重' },
+    { id: 'stress', label: '缓解压力', desc: '情绪调理，身心放松' }
+  ];
+
+  const RECIPES = [
+    { id: 1, name: '猴头菇山药粥', category: '主食', suitable: ['cold', 'weak', 'ulcer'], desc: '健脾养胃，修复胃黏膜' },
+    { id: 2, name: '姜枣暖胃茶', category: '茶饮', suitable: ['cold'], desc: '温中散寒，缓解胃寒' },
+    { id: 3, name: '南瓜小米羹', category: '主食', suitable: ['weak', 'acid'], desc: '保护胃黏膜，促进消化' },
+    { id: 4, name: '甘草蜂蜜水', category: '茶饮', suitable: ['ulcer', 'acid'], desc: '消炎止痛，修复溃疡' },
+    { id: 5, name: '莲子百合汤', category: '汤品', suitable: ['hot', 'stress'], desc: '清热润燥，安神宁心' },
+    { id: 6, name: '山药薏米粥', category: '主食', suitable: ['weak', 'digest'], desc: '健脾祛湿，促进消化' },
+    { id: 7, name: '陈皮山楂茶', category: '茶饮', suitable: ['acid', 'digest'], desc: '理气消积，和胃降逆' },
+    { id: 8, name: '银耳莲子羹', category: '甜品', suitable: ['hot', 'mucosa'], desc: '滋阴润燥，保护黏膜' }
+  ];
+
+  useEffect(() => {
+    const profiles = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILES)) || {};
+    const prefs = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PREFERENCES)) || {};
+    if (profiles[currentUser.id]) setProfile(profiles[currentUser.id]);
+    if (prefs[currentUser.id]) setPreferences(prefs[currentUser.id]);
+    setLoading(false);
+  }, []);
+
+  const saveProfile = () => {
+    const profiles = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILES)) || {};
+    profiles[currentUser.id] = { ...profile, lastUpdated: new Date().toISOString() };
+    localStorage.setItem(STORAGE_KEYS.USER_PROFILES, JSON.stringify(profiles));
+    const prefs = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PREFERENCES)) || {};
+    prefs[currentUser.id] = preferences;
+    localStorage.setItem(STORAGE_KEYS.USER_PREFERENCES, JSON.stringify(prefs));
+    showMsg('success', '个性化设置已保存！');
+    setStep(3);
+  };
+
+  const generateRecommendations = () => {
+    let recs = [];
+    if (profile.stomachType) {
+      recs = RECIPES.filter(r => r.suitable.includes(profile.stomachType));
+    } else {
+      recs = RECIPES;
+    }
+    if (profile.dietaryRestrictions.includes('spicy')) recs = recs.filter(r => !r.name.includes('辣'));
+    return recs.slice(0, 5);
+  };
+
+  const recommendations = generateRecommendations();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-64">
+        <div className="text-center">
+          <i className="fas fa-spinner fa-spin text-3xl text-green-500 mb-2"></i>
+          <p className={theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}>加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 fade-in">
+      <div className="flex items-center justify-between mb-2">
+        <h2 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : ''}`}>个性化定制</h2>
+        <button onClick={() => navigate('home')} className={`px-3 py-1.5 rounded-lg text-sm ${theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>
+          <i className="fas fa-times mr-1"></i>关闭
+        </button>
+      </div>
+
+      <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+        <div className="flex space-x-2 mb-4">
+          {[1, 2, 3].map(s => (
+            <div key={s} className={`flex-1 flex items-center`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${step === s ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white shadow-lg' : step > s ? 'bg-green-100 text-green-600' : theme === 'dark' ? 'bg-gray-700 text-gray-500' : 'bg-gray-200 text-gray-500'}`}>{s}</div>
+              {s < 3 && <div className={`flex-1 h-1 mx-2 ${step > s ? 'bg-green-400' : theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'}`}></div>}
+            </div>
+          ))}
+        </div>
+        <p className={`text-center text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+          {step === 1 ? '胃部类型识别' : step === 2 ? '偏好与目标设置' : '专属方案推荐'}
+        </p>
+      </div>
+
+      {step === 1 && (
+        <div className="space-y-4">
+          <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+            <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}><i className="fas fa-heartbeat text-red-500 mr-2"></i>选择您的胃部类型</h3>
+            <div className="space-y-2">
+              {STOMACH_TYPES.map(type => (
+                <div key={type.id} onClick={() => setProfile({ ...profile, stomachType: type.id })}
+                  className={`p-3 rounded-xl cursor-pointer transition-all border ${profile.stomachType === type.id ? 'border-green-400 bg-green-50 dark:bg-green-900/30' : theme === 'dark' ? 'border-gray-700 hover:border-gray-600' : 'border-gray-100 hover:border-gray-200'}`}>
+                  <div className="flex items-center space-x-3">
+                    <span className="text-2xl">{type.icon}</span>
+                    <div>
+                      <p className={`font-medium ${theme === 'dark' ? 'text-white' : ''}`}>{type.label}</p>
+                      <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-500'}`}>{type.desc}</p>
+                    </div>
+                    {profile.stomachType === type.id && <i className="fas fa-check-circle text-green-500 ml-auto"></i>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+            <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}><i className="fas fa-exclamation-triangle text-amber-500 mr-2"></i>饮食禁忌（可选）</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {DIETARY_RESTRICTIONS.map(res => (
+                <button key={res.id} onClick={() => {
+                  const newRes = profile.dietaryRestrictions.includes(res.id)
+                    ? profile.dietaryRestrictions.filter(r => r !== res.id)
+                    : [...profile.dietaryRestrictions, res.id];
+                  setProfile({ ...profile, dietaryRestrictions: newRes });
+                }}
+                  className={`p-3 rounded-xl text-center transition-all ${profile.dietaryRestrictions.includes(res.id) ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 border-2 border-red-400' : theme === 'dark' ? 'bg-gray-700 text-gray-400' : 'bg-gray-100 text-gray-600'}`}>
+                  <span className="text-xl block">{res.icon}</span>
+                  <span className="text-xs mt-1 block">{res.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button onClick={() => setStep(2)} className={`w-full py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500`}>
+            <i className="fas fa-arrow-right mr-2"></i>下一步：设置偏好
+          </button>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-4">
+          <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+            <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}><i className="fas fa-target text-blue-500 mr-2"></i>健康目标（可多选）</h3>
+            <div className="space-y-2">
+              {HEALTH_GOALS.map(goal => (
+                <div key={goal.id} onClick={() => {
+                  const newGoals = profile.healthGoals.includes(goal.id)
+                    ? profile.healthGoals.filter(g => g !== goal.id)
+                    : [...profile.healthGoals, goal.id];
+                  setProfile({ ...profile, healthGoals: newGoals });
+                }}
+                  className={`p-3 rounded-xl cursor-pointer transition-all border ${profile.healthGoals.includes(goal.id) ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/30' : theme === 'dark' ? 'border-gray-700' : 'border-gray-100'}`}>
+                  <div className="flex items-center space-x-3">
+                    <i className={`fas fa-circle-check text-blue-500 ${profile.healthGoals.includes(goal.id) ? '' : 'opacity-30'}`}></i>
+                    <div>
+                      <p className={`font-medium ${theme === 'dark' ? 'text-white' : ''}`}>{goal.label}</p>
+                      <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-500'}`}>{goal.desc}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+            <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}><i className="fas fa-clock text-purple-500 mr-2"></i>提醒设置</h3>
+            <div className="space-y-3">
+              {[
+                { key: 'breakfast', label: '早餐提醒', time: '07:30' },
+                { key: 'lunch', label: '午餐提醒', time: '12:00' },
+                { key: 'dinner', label: '晚餐提醒', time: '18:30' },
+                { key: 'exercise', label: '运动提醒', time: '20:00' }
+              ].map(item => (
+                <div key={item.key} className="flex items-center justify-between">
+                  <div>
+                    <p className={`font-medium text-sm ${theme === 'dark' ? 'text-white' : ''}`}>{item.label}</p>
+                    <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>{item.time}</p>
+                  </div>
+                  <button onClick={() => setPreferences({
+                    ...preferences,
+                    reminderPreferences: { ...preferences.reminderPreferences, [item.key]: !preferences.reminderPreferences[item.key] }
+                  })}
+                    className={`w-12 h-6 rounded-full transition-colors ${preferences.reminderPreferences[item.key] ? 'bg-green-500' : theme === 'dark' ? 'bg-gray-600' : 'bg-gray-300'}`}>
+                    <div className={`w-5 h-5 rounded-full bg-white shadow transform transition-transform ${preferences.reminderPreferences[item.key] ? 'translate-x-6' : 'translate-x-0.5'}`}></div>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex space-x-3">
+            <button onClick={() => setStep(1)} className={`flex-1 py-3 rounded-xl font-medium ${theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-200 text-gray-700'}`}>
+              <i className="fas fa-arrow-left mr-2"></i>上一步
+            </button>
+            <button onClick={saveProfile} className={`flex-1 py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500`}>
+              <i className="fas fa-save mr-2"></i>保存并查看方案
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-4">
+          <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gradient-to-br from-green-900 to-emerald-900' : 'bg-gradient-to-br from-green-50 to-emerald-50'}`}>
+            <div className="flex items-center space-x-3 mb-3">
+              <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+                <i className="fas fa-check text-2xl text-white"></i>
+              </div>
+              <div>
+                <h3 className="font-bold text-white">个性化方案已生成！</h3>
+                <p className="text-green-100 text-xs">基于您的专属数据智能匹配</p>
+              </div>
+            </div>
+            {profile.stomachType && (
+              <div className="bg-white/10 rounded-xl p-3">
+                <p className="text-white text-sm"><i className="fas fa-tag mr-2"></i>您的胃部类型：<span className="font-medium">{STOMACH_TYPES.find(t => t.id === profile.stomachType)?.label}</span></p>
+              </div>
+            )}
+          </div>
+
+          <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+            <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}><i className="fas fa-utensils text-amber-500 mr-2"></i>专属食谱推荐</h3>
+            <div className="space-y-2">
+              {recommendations.map(recipe => (
+                <div key={recipe.id} className={`p-3 rounded-xl ${theme === 'dark' ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className={`font-medium ${theme === 'dark' ? 'text-white' : ''}`}>{recipe.name}</p>
+                      <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>{recipe.category} · {recipe.desc}</p>
+                    </div>
+                    <button onClick={() => showMsg('success', `已收藏：${recipe.name}`)} className={`px-3 py-1.5 rounded-lg text-xs ${theme === 'dark' ? 'bg-amber-900 text-amber-300' : 'bg-amber-100 text-amber-700'}`}>
+                      <i className="fas fa-heart mr-1"></i>收藏
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={`p-4 rounded-2xl ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'} card-shadow`}>
+            <h3 className={`font-semibold mb-3 ${theme === 'dark' ? 'text-white' : ''}`}><i className="fas fa-shield-alt text-purple-500 mr-2"></i>数据隐私保护</h3>
+            <div className="space-y-2">
+              <div className={`p-3 rounded-xl ${theme === 'dark' ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                <div className="flex items-start space-x-3">
+                  <i className="fas fa-lock text-green-500 mt-0.5"></i>
+                  <div>
+                    <p className={`font-medium text-sm ${theme === 'dark' ? 'text-white' : ''}`}>本地存储</p>
+                    <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>所有数据保存在您的设备本地，不上传服务器</p>
+                  </div>
+                </div>
+              </div>
+              <div className={`p-3 rounded-xl ${theme === 'dark' ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                <div className="flex items-start space-x-3">
+                  <i className="fas fa-user-shield text-blue-500 mt-0.5"></i>
+                  <div>
+                    <p className={`font-medium text-sm ${theme === 'dark' ? 'text-white' : ''}`}>隐私优先</p>
+                    <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>您可以随时清除所有个性化数据</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex space-x-3">
+            <button onClick={() => setStep(1)} className={`flex-1 py-3 rounded-xl font-medium ${theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-200 text-gray-700'}`}>
+              <i className="fas fa-edit mr-2"></i>修改设置
+            </button>
+            <button onClick={() => navigate('home')} className={`flex-1 py-3 rounded-xl font-medium text-white bg-gradient-to-r from-green-500 to-emerald-500`}>
+              <i className="fas fa-home mr-2"></i>返回首页
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Footer = ({ theme }) => (
+  <footer className={`py-4 text-center ${theme === 'dark' ? 'bg-gray-800 border-t border-gray-700' : 'bg-white border-t border-gray-100'}`}>
+    <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>国家级高技能人才培训基地 · 大数据处理实验室</p>
+    <p className={`text-xs ${theme === 'dark' ? 'text-gray-600' : 'text-gray-400'}`}>胃小安 —— 国内首个'中医药食疗 + 微生态调节'食药同源养胃创新单品 V1.0</p>
+  </footer>
+);
+
+const setCurrentPage = (page) => {
+  const event = new CustomEvent('pagechange', { detail: page });
+  window.dispatchEvent(event);
+};
+
+window.addEventListener('pagechange', (e) => {
+  const page = e.detail;
+  window.__page = page;
+  const root = document.querySelector('#app');
+  if (root && root._reactRootContainer) {
+    const counter = root._reactRootContainer._currentRootNode.child;
+    if (counter && counter.sibling) {
+      const appComponent = counter.sibling.child;
+      if (appComponent && appComponent.stateNode) {
+        appComponent.stateNode.setCurrentPage(page);
+      }
+    }
+  }
+});
+
+ReactDOM.createRoot(document.getElementById('app')).render(<App />);
+</script>
+</body>
+</html>
